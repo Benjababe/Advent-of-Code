@@ -15,11 +15,10 @@ def format_time(sec: float) -> str:
 def get_lines(filename: str):
     lines = []
 
-    f = open(filename, "r")
-    for line in f:
-        lines.append(line.strip())
+    with open(filename, "r") as f:
+        for line in f:
+            lines.append(line.strip())
 
-    f.close()
     return lines
 
 
@@ -27,7 +26,7 @@ def get_score(lines: list[str], pt2: bool) -> int:
     score = 0
 
     for line in lines:
-        x = 0
+        pass
 
     return score
 
@@ -38,20 +37,24 @@ if __name__ == "__main__":
     t1 = time.perf_counter()
     score_pt1 = get_score(lines, False)
     t2 = time.perf_counter()
-    print(f"Score Pt1: {score_pt1}\tTime taken: {format_time(t2-t1)}")
+    print(f"Score Pt1: {score_pt1}\tTime taken: {format_time(t2 - t1)}")
 
     t1 = time.perf_counter()
     score_pt2 = get_score(lines, True)
     t2 = time.perf_counter()
-    print(f"Score Pt2: {score_pt2}\tTime taken: {format_time(t2-t1)}")
+    print(f"Score Pt2: {score_pt2}\tTime taken: {format_time(t2 - t1)}")
 
     # Remove if unnecessary
     if platform.system() == "Windows":
-        subprocess.run("clip", text=True, input=str(score_pt1))
+        subprocess.run("clip", text=True, input=str(score_pt1), check=True)
     elif platform.system() == "Darwin":
-        subprocess.run("pbcopy", text=True, input=str(score_pt1))
+        subprocess.run("pbcopy", text=True, input=str(score_pt1), check=True)
     elif platform.system() == "Linux":
         subprocess.run(
-            "xclip -selection clipboard", text=True, input=str(score_pt1), shell=True
+            "xclip -selection clipboard",
+            text=True,
+            input=str(score_pt1),
+            shell=True,
+            check=True,
         )
     print(f"{score_pt1} copied to the clipboard")
