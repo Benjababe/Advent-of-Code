@@ -1,7 +1,10 @@
+import math
 import platform
 import re
 import subprocess
 import time
+from collections import deque
+from collections.abc import Callable
 
 
 def format_time(sec: float) -> str:
@@ -24,53 +27,49 @@ def get_lines(filename: str):
 
 
 def get_score(lines: list[str], pt2: bool) -> int:
-    score = 0
-    nums: set[int] = set()
-
     buttons = lines[0].split()
-    q = [(0, 0)]
+    btn_funcs = get_btn_funcs(buttons)
 
-    while len(q) > 0:
-        count, num = q.pop(0)
-        if not pt2 and count > 3:
+    seen: set[int] = set()
+    q: deque[tuple[int, int]] = deque([(0, 0)])
+    max_presses = math.inf if pt2 else 3
+
+    while q:
+        presses, num = q.popleft()
+        if num in seen or presses > max_presses:
             continue
-        if pt2 and num in nums:
-            continue
-        nums.add(num)
+        seen.add(num)
 
-        if not pt2 and count == 3:
-            continue
+        for func in btn_funcs:
+            new_num = func(num)
+            if new_num < 10000:
+                q.append((presses + 1, new_num))
 
-        for button in buttons:
-            new_num = push_button(button, num)
-            if new_num != num:
-                q.append((count + 1, new_num))
-
-    score = sum(nums)
-    return score
+    return sum(seen)
 
 
-def push_button(button: str, num: int) -> int:
-    old_num = num
+def get_btn_funcs(buttons: list[str]):
+    ops: list[Callable[[int], int]] = []
 
-    if m := re.fullmatch(r"\[(\d+)\]", button):
-        digit = m.group(1)
-        num = int(f"{num}{digit}")
-    elif m := re.fullmatch(r"\[\*(\d+)\]", button):
-        digit = m.group(1)
-        num = num * int(digit)
-    elif m := re.fullmatch(r"\[/(\d+)\]", button):
-        digit = m.group(1)
-        num = num // int(digit)
-    elif m := re.fullmatch(r"\[(\d+)->(\d+)\]", button):
-        old, new = m.groups()
-        num = int(str(num).replace(old, new))
-    elif button == "[oct]":
-        num = int(format(num, "o"))
-    elif button == "[bksp]":
-        num //= 10
+    for b in buttons:
+        if m := re.fullmatch(r"\[(\d+)\]", b):
+            d = m.group(1)
+            ops.append(lambda n, d=d: int(f"{n}{d}"))
+        elif m := re.fullmatch(r"\[\*(\d+)\]", b):
+            d = int(m.group(1))
+            ops.append(lambda n, d=d: n * d)
+        elif m := re.fullmatch(r"\[/(\d+)\]", b):
+            d = int(m.group(1))
+            ops.append(lambda n, d=d: n // d)
+        elif m := re.fullmatch(r"\[(\d+)->(\d+)\]", b):
+            old, new = m.groups()
+            ops.append(lambda n, old=old, new=new: int(str(n).replace(old, new)))
+        elif b == "[oct]":
+            ops.append(lambda n: int(format(n, "o")))
+        elif b == "[bksp]":
+            ops.append(lambda n: n // 10)
 
-    return num if num <= 9999 else old_num
+    return ops
 
 
 if __name__ == "__main__":
