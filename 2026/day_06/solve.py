@@ -42,7 +42,7 @@ def get_score(lines: list[str], pt2: bool) -> int:
             break
 
     drawn = set({grid[0][0]})
-    special_coords: dict[str, tuple[int, int]] = {}
+    sp_coords: dict[str, tuple[int, int]] = {}
 
     for y in range(grid_len):
         for x in range(grid_len):
@@ -91,15 +91,23 @@ def get_score(lines: list[str], pt2: bool) -> int:
             grid[y][x] = light
             drawn.add(light)
 
-            # manual rotation, invert (x, y) -> (y, x)
-            if light in ["1", "2026"]:
-                special_coords[light] = (y, x)
+            if light in ["1", "2", "2026"]:
+                sp_coords[light] = (x, y)
 
     if not pt2:
         return grid[grid_len // 2][grid_len // 2]
     else:
-        (x1, y1), (x2, y2) = special_coords["1"], special_coords["2026"]
-        dx, dy = x1 - x2, y1 - y2
+        (x1, y1), (x2, y2), (x, y) = (
+            sp_coords["1"],
+            sp_coords["2"],
+            sp_coords["2026"],
+        )
+
+        # ensure rotation is correct
+        dx, dy = x1 - x, y1 - y
+        if (x1 - x2) != 47 - 29 or (y1 - y2) != 30 - 59:
+            dx, dy = dy, dx
+
         return f"{47 - dx},{30 - dy}"
 
 
